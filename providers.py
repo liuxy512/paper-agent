@@ -1,3 +1,4 @@
+# NACC extends model transport and tool calling for local research workflows.
 """
 Multi-provider support for nano claude.
 
@@ -20,6 +21,7 @@ Model string formats:
   "custom/my-model"          uses CUSTOM_BASE_URL from config
 """
 from __future__ import annotations
+from contextlib import ExitStack
 import json
 import urllib.request
 from typing import Generator
@@ -96,13 +98,13 @@ PROVIDERS: dict[str, dict] = {
         "base_url":   "https://api.deepseek.com/v1",
         "context_limit": 64000,
         "models": [
-            "deepseek-chat", "deepseek-coder", "deepseek-reasoner",
+            "deepseek-flash", "deepseek-chat", "deepseek-coder", "deepseek-reasoner",
         ],
     },
     "ollama": {
         "type":       "ollama",
         "api_key_env": None,
-        "base_url":   "http://localhost:11434",
+        "base_url":   "http://127.0.0.1:11434",
         "api_key":    "ollama",
         "context_limit": 128000,
         "models": [
@@ -408,7 +410,12 @@ def stream_openai_compat(
 ) -> Generator:
     """Stream from any OpenAI-compatible API. Yields TextChunk, then AssistantTurn."""
     from openai import OpenAI
-    client = OpenAI(api_key=api_key or "dummy", base_url=base_url)
+    paper_json = config.get("_paper_deepseek_json")
+    paper_request = paper_json or config.get("_paper_deepseek_tools")
+    client_options = {"timeout": 60.0, "max_retries": 1} if paper_request else {}
+    if paper_request and "_paper_request_timeout" in config:
+        client_options = {"timeout": config["_paper_request_timeout"], "max_retries": 0}
+    client = OpenAI(api_key=api_key or "dummy", base_url=base_url, **client_options)
 
     oai_messages = [{"role": "system", "content": system}] + messages_to_openai(messages)
 
@@ -426,6 +433,12 @@ def stream_openai_compat(
         ctx_limit = PROVIDERS.get(prov if prov in ("ollama", "lmstudio") else "ollama", {}).get("context_limit", 128000)
         kwargs["extra_body"] = {"options": {"num_ctx": ctx_limit}}
 
+    if paper_request:
+        kwargs["stream_options"] = {"include_usage": True}
+        kwargs["extra_body"] = {"thinking": {"type": "disabled"}}
+    if paper_json:
+        kwargs["response_format"] = {"type": "json_object"}
+
     if tool_schemas and not config.get("no_tools"):
         kwargs["tools"] = tools_to_openai(tool_schemas)
         # "auto" requires vLLM --enable-auto-tool-choice; omit if server doesn't support it
@@ -440,43 +453,47 @@ def stream_openai_compat(
     tool_buf: dict = {}   # index → {id, name, args_str}
     in_tok = out_tok = 0
 
-    stream = client.chat.completions.create(**kwargs)
-    for chunk in stream:
-        if not chunk.choices:
-            # usage-only chunk (some providers send this last)
+    check_deadline = config.get("_paper_check_deadline")
+    with client, client.chat.completions.create(**kwargs) as response:
+        for chunk in response:
+            if check_deadline:
+                check_deadline()
+            if not chunk.choices:
+                # usage-only chunk (some providers send this last)
+                if hasattr(chunk, "usage") and chunk.usage:
+                    in_tok  = chunk.usage.prompt_tokens
+                    out_tok = chunk.usage.completion_tokens
+                continue
+
+            choice = chunk.choices[0]
+            delta  = choice.delta
+
+            if delta.content:
+                text += delta.content
+                yield TextChunk(delta.content)
+
+            if delta.tool_calls:
+                for tc in delta.tool_calls:
+                    idx = tc.index
+                    if idx not in tool_buf:
+                        tool_buf[idx] = {"id": "", "name": "", "args": "", "extra_content": None}
+                    if tc.id:
+                        tool_buf[idx]["id"] = tc.id
+                    if tc.function:
+                        if tc.function.name:
+                            tool_buf[idx]["name"] += tc.function.name
+                        if tc.function.arguments:
+                            tool_buf[idx]["args"] += tc.function.arguments
+                    # Capture extra_content (e.g. Gemini thought_signature)
+                    extra = getattr(tc, "extra_content", None)
+                    if extra:
+                        tool_buf[idx]["extra_content"] = extra
+
+            # Some providers include usage in the last chunk
             if hasattr(chunk, "usage") and chunk.usage:
-                in_tok  = chunk.usage.prompt_tokens
-                out_tok = chunk.usage.completion_tokens
-            continue
+                in_tok  = chunk.usage.prompt_tokens  or in_tok
+                out_tok = chunk.usage.completion_tokens or out_tok
 
-        choice = chunk.choices[0]
-        delta  = choice.delta
-
-        if delta.content:
-            text += delta.content
-            yield TextChunk(delta.content)
-
-        if delta.tool_calls:
-            for tc in delta.tool_calls:
-                idx = tc.index
-                if idx not in tool_buf:
-                    tool_buf[idx] = {"id": "", "name": "", "args": "", "extra_content": None}
-                if tc.id:
-                    tool_buf[idx]["id"] = tc.id
-                if tc.function:
-                    if tc.function.name:
-                        tool_buf[idx]["name"] += tc.function.name
-                    if tc.function.arguments:
-                        tool_buf[idx]["args"] += tc.function.arguments
-                # Capture extra_content (e.g. Gemini thought_signature)
-                extra = getattr(tc, "extra_content", None)
-                if extra:
-                    tool_buf[idx]["extra_content"] = extra
-
-        # Some providers include usage in the last chunk
-        if hasattr(chunk, "usage") and chunk.usage:
-            in_tok  = chunk.usage.prompt_tokens  or in_tok
-            out_tok = chunk.usage.completion_tokens or out_tok
 
     tool_calls = []
     for idx in sorted(tool_buf):
@@ -504,19 +521,20 @@ def stream_ollama(
     # pass_images=True: Ollama /api/chat accepts base64 images natively in the message
     oai_messages = [{"role": "system", "content": system}] + messages_to_openai(messages, pass_images=True)
     
-    # Ollama requires tool arguments as dict objects, not strings. OpenAI uses strings.
-    for m in oai_messages:
+    # Ollama uses native argument objects and associates tool results by name.
+    for m, original in zip(oai_messages[1:], messages):
+        if m["role"] == "tool":
+            m.pop("tool_call_id", None)
+            if original.get("name"):
+                m["tool_name"] = original["name"]
         if m.get("content") is None:
             m["content"] = ""
-        if "tool_calls" in m and m["tool_calls"]:
-            for tc in m["tool_calls"]:
-                fn = tc.get("function", {})
-                if isinstance(fn.get("arguments"), str):
-                    try:
-                        fn["arguments"] = json.loads(fn["arguments"])
-                    except Exception:
-                        pass
+        if original.get("tool_calls"):
+            m["tool_calls"] = [{"function": {"name": call["name"], "arguments": call["input"]}}
+                               for call in original["tool_calls"]]
     
+    paper_json = config.get("_paper_ollama_json")
+    paper_request = paper_json or config.get("_paper_ollama")
     payload = {
         "model": model,
         "messages": oai_messages,
@@ -526,6 +544,11 @@ def stream_ollama(
         }
     }
     
+    if paper_request:
+        payload["think"] = False
+        payload["options"].update(num_ctx=8192, num_predict=config.get("max_tokens", 1024), temperature=0)
+    if paper_json:
+        payload["format"] = config.get("_paper_ollama_schema", "json")
     if tool_schemas and not config.get("no_tools"):
         payload["tools"] = tools_to_openai(tool_schemas)
 
@@ -536,15 +559,34 @@ def stream_ollama(
     )
     
     text = ""
-    tool_buf: dict = {}
+    tool_calls = []
     
-    with urllib.request.urlopen(req) as resp:
+    in_tokens = out_tokens = 0
+    check_deadline = config.get("_paper_check_deadline")
+    budget = config.get("_paper_research_budget")
+    with ExitStack() as stack:
+        if budget is not None:
+            resp = stack.enter_context(budget.open_model_response(req))
+        else:
+            model_lock = config.get("_paper_ollama_lock")
+            if model_lock is not None:
+                stack.enter_context(model_lock)
+            response = (urllib.request.build_opener(urllib.request.ProxyHandler({})).open(
+                req, timeout=config.get("_paper_request_timeout", 120.0)) if paper_request else urllib.request.urlopen(req))
+            resp = stack.enter_context(response)
         for line in resp:
+            if check_deadline:
+                check_deadline()
             if not line.strip(): continue
             try:
                 data = json.loads(line)
             except Exception:
                 continue
+            if data.get("error"):
+                raise RuntimeError("Ollama failed to generate a response")
+            if data.get("done"):
+                in_tokens = data.get("prompt_eval_count", 0)
+                out_tokens = data.get("eval_count", 0)
             
             msg = data.get("message", {})
             
@@ -556,25 +598,17 @@ def stream_ollama(
                 text += msg["content"]
                 yield TextChunk(msg["content"])
             
-            # Handle native ollama tools format which mirrors OpenAI
             for tc in msg.get("tool_calls", []):
                 fn = tc.get("function", {})
-                idx = len(tool_buf) # Ollama sends complete tool calls, not delta
-                tool_buf[idx] = {
-                    "id": "call_ollama" + str(idx),
+                tool_calls.append({
+                    "id": f"call_ollama{len(tool_calls)}",
                     "name": fn.get("name", ""),
-                    "args": json.dumps(fn.get("arguments", {})),
-                    "input": fn.get("arguments", {})
-                }
+                    "input": fn.get("arguments", {}),
+                })
 
-    tool_calls = []
-    for idx in sorted(tool_buf):
-        v = tool_buf[idx]
-        tool_calls.append({"id": v["id"], "name": v["name"], "input": v["input"]})
-
-    # Ollama doesn't return exact token counts via livestream easily until "done",
-    # but we can do a rough estimate or 0, nano_claude handles zero gracefully
-    yield AssistantTurn(text, tool_calls, 0, 0)
+    if budget is not None:
+        budget.record_usage(in_tokens, out_tokens)
+    yield AssistantTurn(text, tool_calls, in_tokens, out_tokens)
 
 
 def stream(
@@ -593,12 +627,18 @@ def stream(
     model_name    = bare_model(model)
     prov          = PROVIDERS.get(provider_name, PROVIDERS["openai"])
     api_key       = get_api_key(provider_name, config)
+    if provider_name == "deepseek":
+        api_key = api_key.strip()
 
     if prov["type"] == "anthropic":
         yield from stream_anthropic(api_key, model_name, system, messages, tool_schemas, config)
     elif prov["type"] == "ollama":
         base_url = prov.get("base_url", "http://localhost:11434")
-        yield from stream_ollama(base_url, model_name, system, messages, tool_schemas, config)
+        observe_usage = config.get("_paper_usage_callback")
+        for event in stream_ollama(base_url, model_name, system, messages, tool_schemas, config):
+            if observe_usage is not None and isinstance(event, AssistantTurn):
+                observe_usage(event.in_tokens, event.out_tokens)
+            yield event
     else:
         import os as _os
         if provider_name == "custom":
@@ -611,9 +651,11 @@ def stream(
                 )
         else:
             base_url = prov.get("base_url", "https://api.openai.com/v1")
-        yield from stream_openai_compat(
-            api_key, base_url, model_name, system, messages, tool_schemas, config
-        )
+        observe_usage = config.get("_paper_usage_callback")
+        for event in stream_openai_compat(api_key, base_url, model_name, system, messages, tool_schemas, config):
+            if observe_usage is not None and isinstance(event, AssistantTurn):
+                observe_usage(event.in_tokens, event.out_tokens)
+            yield event
 
 
 def list_ollama_models(base_url: str) -> list[str]:

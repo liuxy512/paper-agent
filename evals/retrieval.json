@@ -1,0 +1,95 @@
+[
+  {
+    "id": "R01",
+    "paper": "研究型论文1.pdf",
+    "question": "监督对比蒸馏和普通的监督对比学习有什么区别？",
+    "english_query": "supervised contrastive knowledge distillation extends standard SCL knowledge across sessions",
+    "page": 5,
+    "anchor": "extends standard SCL by introducing cross-session knowledge transfer"
+  },
+  {
+    "id": "R02",
+    "paper": "研究型论文1.pdf",
+    "question": "TEP 数据集不均衡实验的训练集、测试集和记忆缓冲区怎么设置？",
+    "english_query": "TEP imbalanced dataset setting training set testing set memory buffer",
+    "page": 6,
+    "anchor": "TEP Imbalanced 10 5 2 500"
+  },
+  {
+    "id": "R03",
+    "paper": "研究型论文1.pdf",
+    "question": "TEP 类别不均衡时，第五阶段 SCLIFD 的准确率怎么样？",
+    "english_query": "TEP imbalanced session 5 SCLIFD accuracy",
+    "page": 7,
+    "anchor": "session 5 of the imbalanced case under the TEP dataset"
+  },
+  {
+    "id": "R04",
+    "paper": "研究型论文2.pdf",
+    "question": "DFMS 的总损失由哪些部分组成？",
+    "english_query": "DFMS total loss objective classification distillation feature",
+    "page": 9,
+    "anchor": "the overall losses are as follows"
+  },
+  {
+    "id": "R05",
+    "paper": "研究型论文2.pdf",
+    "question": "训练过程中，蒸馏温度怎么变化？",
+    "english_query": "distillation temperature dynamic adjustment schedule during training",
+    "page": 7,
+    "anchor": "linearly decayed with training epochs"
+  },
+  {
+    "id": "R06",
+    "paper": "研究型论文2.pdf",
+    "question": "第二组实验用了哪些速度工况？采样频率是多少？",
+    "english_query": "Case 2 experimental setup speed conditions sampling frequency",
+    "page": 16,
+    "anchor": "with a sampling frequency of 10kHz"
+  },
+  {
+    "id": "R07",
+    "paper": "故障诊断综述.pdf",
+    "question": "SAE-DBN 方法如何融合传感器信号的特征？",
+    "english_query": "SAE DBN sensor signal feature fusion",
+    "page": 5,
+    "anchor": "This method uses SAE to fuse"
+  },
+  {
+    "id": "R08",
+    "paper": "故障诊断综述.pdf",
+    "question": "基于自编码器的故障诊断通常分几步？",
+    "english_query": "autoencoder AE based IFDRM general steps preprocessing construction training",
+    "page": 8,
+    "anchor": "AE construction, and (3) AE training"
+  },
+  {
+    "id": "R09",
+    "paper": "故障诊断综述.pdf",
+    "question": "综述里基于东南大学齿轮箱数据做了什么不均衡实验？",
+    "english_query": "Southeast University SEU gearbox dataset imbalanced small size samples",
+    "page": 13,
+    "anchor": "Southeast University (SEU) gearbox dataset"
+  },
+  {
+    "id": "R10",
+    "paper": "滚动轴承故障诊断方法综述_丁汕汕.pdf",
+    "question": "图嵌入怎么在向量空间里表示轴承数据中的节点？",
+    "page": 8,
+    "anchor": "将图中的节点转换为连续、低维度的向量"
+  },
+  {
+    "id": "R11",
+    "paper": "滚动轴承故障诊断方法综述_丁汕汕.pdf",
+    "question": "传统图嵌入直接处理原始工业故障信号时有什么局限？",
+    "page": 9,
+    "anchor": "无法充分挖掘原始工业故障数据的多层特征信息"
+  },
+  {
+    "id": "R12",
+    "paper": "滚动轴承故障诊断方法综述_丁汕汕.pdf",
+    "question": "故障样本不足时，Fu 等人怎么扩充训练集，又用什么模型诊断？",
+    "page": 11,
+    "anchor": "用于扩充小数据集;然后,使用vit"
+  }
+]

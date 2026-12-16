@@ -1,3 +1,4 @@
+# NACC adds in-process MCP transport for local evidence tools.
 """mcp package — Model Context Protocol client for nano-claude-code.
 
 Usage
@@ -40,4 +41,12 @@ from .config import (                                                       # no
     remove_server_from_user_config,
     list_config_files,
 )
-from .tools import initialize_mcp, reload_mcp, refresh_server              # noqa: F401
+
+def __getattr__(name):
+    if name in {"initialize_mcp", "reload_mcp", "refresh_server"}:
+        from . import tools
+
+        value = getattr(tools, name)
+        globals()[name] = value
+        return value
+    raise AttributeError(name)

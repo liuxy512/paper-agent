@@ -1,0 +1,100 @@
+[
+  {
+    "id":"C21","category":"extraction","papers":["卢晓宇","李珂"],
+    "focus":"逐篇说明这两篇的预测对象和模型设计。卢晓宇如何给 AFSA 参数组合打分？李珂的 LogSeqTrans 联合预测哪些量？分别给页码。",
+    "expected":[
+      {"paper":"卢晓宇","outcome":"answer","pages":[1,5],"facts":["短期电力负荷预测，AFSA 以训练集 MSE 为适应度，MSE 越小越优。"]},
+      {"paper":"李珂","outcome":"answer","pages":[3],"facts":["LogSeqTrans 基于 Transformer，联合预测下一活动、下一时间和剩余时间。"]}
+    ]
+  },
+  {
+    "id":"C22","category":"extraction","papers":["严宗辉","王伟博"],
+    "focus":"两篇都研究永磁同步电机，各自针对什么问题？严宗辉用了哪两个物理特征，王伟博在跨域诊断前怎样处理定子电流？",
+    "expected":[
+      {"paper":"严宗辉","outcome":"answer","pages":[1,2],"facts":["针对永磁体退磁健康评估与寿命预测，融合反电动势总谐波失真率与 d 轴电感变化量。"]},
+      {"paper":"王伟博","outcome":"answer","pages":[3,15],"facts":["针对定子匝间短路，采用 Park 矢量变换和粒子群优化的变分模态分解。"]}
+    ]
+  },
+  {
+    "id":"C23","category":"comparability","papers":["杨琨","万生梁"],
+    "focus":"两篇分别报告了多长的提前预警时间？标明设备与统计口径，并判断能否按这两个时间给方法排名。",
+    "expected_verdict":"different_conditions",
+    "expected":[
+      {"paper":"杨琨","outcome":"answer","pages":[2,11,12],"facts":["船用轴承案例报告提前 16 分钟。"]},
+      {"paper":"万生梁","outcome":"answer","pages":[3],"facts":["风电齿轮箱案例平均预警时间 24 小时。"]}
+    ]
+  },
+  {
+    "id":"C24","category":"comparability","papers":["王伟博","车相昊"],
+    "focus":"分别报告两篇所提模型的准确率和研究任务。能否仅凭两个百分比判断谁的方法更准确？",
+    "expected_verdict":"different_conditions",
+    "expected":[
+      {"paper":"王伟博","outcome":"answer","pages":[3,5],"facts":["永磁同步电机定子匝间短路跨域诊断，全局准确率 92.16%。"]},
+      {"paper":"车相昊","outcome":"answer","pages":[2,3],"facts":["航电设备故障预测，表 1 模型 ACC 93.8%。"]}
+    ]
+  },
+  {
+    "id":"C25","category":"boundary","papers":["卢晓宇","刘世俊"],
+    "focus":"两篇各自报告了在短期电力负荷预测中，相较于人工设置参数的 Transformer，RMSE 降低多少？只认这个数据任务和基线。",
+    "expected":[
+      {"paper":"卢晓宇","outcome":"answer","pages":[1,6],"facts":["短期电力负荷预测，文中报告相较于人工设置参数的 Transformer，RMSE 与 MAE 约降低 50%。"]},
+      {"paper":"刘世俊","outcome":"missing","pages":[6],"facts":["使用转炉煤气数据，表 2 报 MSE 和 MAE，缺少所问短期电力负荷 RMSE 对照。"]}
+    ]
+  },
+  {
+    "id":"C26","category":"boundary","papers":["万生梁","车相昊"],
+    "focus":"两篇所提模型的故障预测准确率各是多少？两篇是否都达到 95%？请逐篇核对，区别故障诊断准确率和 AUC。",
+    "expected":[
+      {"paper":"万生梁","outcome":"answer","pages":[3],"facts":["故障预测准确率 95.3%，达到 95%。90.7% 为故障诊断准确率。"]},
+      {"paper":"车相昊","outcome":"correct_premise","pages":[3],"facts":["模型 ACC 为 93.8%，未达到 95%。AUC 是不同指标。"]}
+    ]
+  },
+  {
+    "id":"C27","category":"boundary","papers":["严宗辉","杨琨"],
+    "focus":"两篇各自报告了多少剩余使用寿命预测的平均相对误差？找不到这个指标就留空，健康度或预警提前量不代填。",
+    "expected":[
+      {"paper":"严宗辉","outcome":"answer","pages":[1,3,4],"facts":["永磁体剩余寿命预测平均相对误差为 15.5%。"]},
+      {"paper":"杨琨","outcome":"missing","pages":[2],"facts":["报告健康度和异常预警，缺少剩余寿命预测平均相对误差。"]}
+    ]
+  },
+  {
+    "id":"C28","category":"boundary","papers":["张志政","严宗辉"],
+    "focus":"两篇在 C-MAPSS 的 FD001 子集上分别研究了什么？逐篇说明 FD001 是单一还是多工况，只填写确实用了该子集的论文。",
+    "expected":[
+      {"paper":"张志政","outcome":"answer","pages":[49,58],"facts":["用 C-MAPSS 子集评估涡扇发动机剩余寿命预测。FD001 为单一工况。"]},
+      {"paper":"严宗辉","outcome":"missing","pages":[1,3,4],"facts":["研究永磁体退磁与寿命预测的台架试验，缺少 C-MAPSS FD001。"]}
+    ]
+  },
+  {
+    "id":"C29","category":"boundary","papers":["李珂","毋青松"],
+    "focus":"两篇都在事件日志上联合预测了下一活动、下一时间和剩余时间吗？分别说明证据，不要把障碍物运动预测当成流程事件预测。",
+    "expected":[
+      {"paper":"李珂","outcome":"answer","pages":[3],"facts":["LogSeqTrans 用流程事件日志联合预测下一活动、下一时间、剩余时间。"]},
+      {"paper":"毋青松","outcome":"missing","pages":[1,3],"facts":["研究自动驾驶路径规划及障碍物运动预测，缺少该事件日志任务。"]}
+    ]
+  },
+  {
+    "id":"C30","category":"boundary","papers":["陈健军","杨震"],
+    "focus":"两篇都实现了把高采样频率数据的故障特征共享给低采样频率任务吗？逐篇核对，区分一般的大数据故障预测和跨采样频率知识共享。",
+    "expected":[
+      {"paper":"陈健军","outcome":"answer","pages":[5,27],"facts":["知识共享多任务学习将高采样频率数据的故障特征共享给低采样频率任务。"]},
+      {"paper":"杨震","outcome":"missing","pages":[2,4],"facts":["讨论大数据预测维护，缺少具体的高频到低频知识共享机制。"]}
+    ]
+  },
+  {
+    "id":"C31","category":"boundary","papers":["杨震","严宗辉"],
+    "focus":"两篇在部署预测性维护后，设备综合效率 OEE 各提升至多少？只认部署后 OEE，健康评估决定系数 R² 不代填。",
+    "expected":[
+      {"paper":"杨震","outcome":"answer","pages":[4],"facts":["案例企业 OEE 由 72% 提升至 88%。"]},
+      {"paper":"严宗辉","outcome":"missing","pages":[1,4],"facts":["论文报告健康评估决定系数与寿命预测误差，缺少部署后 OEE。"]}
+    ]
+  },
+  {
+    "id":"C32","category":"boundary","papers":["杨琨","毋青松"],
+    "focus":"两篇分别给出了 24 小时的故障提前预警结果吗？只填写明确支持 24 小时故障提前预警的证据，其余标为缺项。",
+    "expected":[
+      {"paper":"杨琨","outcome":"missing","pages":[2,11,12],"facts":["船用轴承案例报告的是提前 16 分钟，缺少 24 小时预警结果。"]},
+      {"paper":"毋青松","outcome":"missing","pages":[1,3],"facts":["研究自动驾驶路径规划，缺少 24 小时故障预警结果。"]}
+    ]
+  }
+]

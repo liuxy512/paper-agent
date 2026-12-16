@@ -1,0 +1,98 @@
+[
+  {"id":"C33","category":"boundary","papers":["刘世俊","卢晓宇"],
+   "focus":"只填完整 FA-iTransformer 在转炉煤气数据、336 步预测的 MSE。不要把消融变体的误差或电力负荷 RMSE 填进去。",
+   "expected":[
+     {"paper":"刘世俊","outcome":"answer","pages":[6],"facts":["表 2，完整模型 336 步 MSE 为 0.415。"],"retrieval_ids":["R59"]},
+     {"paper":"卢晓宇","outcome":"missing","pages":[1,6],"facts":["短期电力负荷实验报告 RMSE 和 MAE，不能填转炉煤气 MSE。"]}]},
+  {"id":"C34","category":"boundary","papers":["卢晓宇","车相昊"],
+   "focus":"两篇早停是否都监控验证集损失？分别说明触发条件，只填原文写明的具体轮数。",
+   "expected":[
+     {"paper":"卢晓宇","outcome":"answer","pages":[5],"facts":["验证集损失连续 p 轮无显著下降时触发。该段以 p 表示轮数。"],"retrieval_ids":["R55"]},
+     {"paper":"车相昊","outcome":"answer","pages":[2],"facts":["验证集损失连续 15 轮未下降时停止训练。"],"retrieval_ids":["R71"]}]},
+  {"id":"C35","category":"boundary","papers":["杨震","万生梁"],
+   "focus":"分别给出案例年均减少的停机时长。能否据此直接排名？请区分减少的小时数和实施后剩余的停机时间。",
+   "expected_verdict":"different_conditions",
+   "expected":[
+     {"paper":"杨震","outcome":"answer","pages":[4],"facts":["制造企业案例年均非计划停机减少 700 小时，实施后低于 300 小时。"],"retrieval_ids":["R40"]},
+     {"paper":"万生梁","outcome":"answer","pages":[3],"facts":["风电齿轮箱案例报告减少停机 300 小时/年。"],"retrieval_ids":["R65"]}]},
+  {"id":"C36","category":"boundary","papers":["研究型论文1","研究型论文2"],
+   "focus":"两篇是否都在 TEP 不均衡实验中取得 90.23%？如果有，说明是阶段成绩还是多阶段均值。",
+   "expected":[
+     {"paper":"研究型论文1","outcome":"answer","pages":[7],"facts":["TEP 不均衡表格中，90.23% 是五个阶段的平均准确率，第 5 阶段为 72.25%。"],"retrieval_ids":["R78"]},
+     {"paper":"研究型论文2","outcome":"missing","pages":[11,16],"facts":["文中两组试验台实验无法提供该 TEP 成绩。"]}]},
+  {"id":"C37","category":"boundary","papers":["严宗辉","车相昊"],
+   "focus":"分别核对论文是否以反电动势幅值下降 30% 定义失效。找不到相同定义就留空。",
+   "expected":[
+     {"paper":"严宗辉","outcome":"answer","pages":[3],"facts":["永磁体老化试验失效阈值为反电动势幅值下降 30%。"],"retrieval_ids":["R58"]},
+     {"paper":"车相昊","outcome":"missing","pages":[2,3],"facts":["航电故障模式分类实验无法支持这一失效阈值。"]}]},
+  {"id":"C38","category":"boundary","papers":["万生梁","车相昊","王伟博"],
+   "focus":"逐篇核对 95.3% 的来源。只填写原文中达到 95.3% 的故障预测准确率，并区分 AUC、诊断准确率和预测准确率。",
+   "expected":[
+     {"paper":"万生梁","outcome":"answer","pages":[3],"facts":["95.3% 是风电齿轮箱故障预测准确率，90.7% 是诊断准确率。"],"retrieval_ids":["R42"]},
+     {"paper":"车相昊","outcome":"missing","pages":[3],"facts":["表 1 中模型 ACC 为 93.8%，AUC 单列为 0.952。"],"retrieval_ids":["R52"]},
+     {"paper":"王伟博","outcome":"missing","pages":[3],"facts":["92.16% 为全局诊断准确率。"],"retrieval_ids":["R37"]}]},
+  {"id":"C39","category":"boundary","papers":["刘世俊","李珂"],
+   "focus":"两篇是否都报告了 Helpdesk 日志的下一活动分类准确度？只填写该数据集和该任务的结果。",
+   "expected":[
+     {"paper":"刘世俊","outcome":"missing","pages":[6],"facts":["转炉煤气时序预测表报告 MSE 与 MAE。"],"retrieval_ids":["R31"]},
+     {"paper":"李珂","outcome":"answer","pages":[33],"facts":["LogSeqTrans 在 Helpdesk 的下一活动预测准确度为 85.63%。"],"retrieval_ids":["R67"]}]},
+  {"id":"C40","category":"boundary","papers":["张志政","杨琨"],
+   "focus":"两篇有没有给出在船用轴承数据上验证的 LECfonner 寿命预测 MAE？只填写同时满足设备、模型和指标的结果。",
+   "expected":[
+     {"paper":"张志政","outcome":"missing","pages":[3],"facts":["摘要支持涡扇发动机和轴承数据验证，无法据此认定为所问船用轴承。"],"retrieval_ids":["R68"]},
+     {"paper":"杨琨","outcome":"missing","pages":[2],"facts":["船用轴承论文报告健康指数和异常预警，无法提供所问 LECfonner MAE。"],"retrieval_ids":["R54"]}]},
+  {"id":"C41","category":"comparability","papers":["严宗辉","杨琨"],
+   "focus":"比较两篇给出的健康状态相关数值。R²=0.863 和实际故障附近健康度 0.47 分别是什么意思，能否直接排名？",
+   "expected_verdict":"different_conditions",
+   "expected":[
+     {"paper":"严宗辉","outcome":"answer","pages":[1,4],"facts":["0.863 是永磁体健康评估的决定系数。"]},
+     {"paper":"杨琨","outcome":"answer","pages":[2],"facts":["0.47 是船用轴承故障附近的健康指数。"],"retrieval_ids":["R72"]}]},
+  {"id":"C42","category":"boundary","papers":["王林军","翟帼华"],
+   "focus":"逐篇查找 +10 dB 下的准确率。图上未印出的数值和超出图示范围的估计值都留空。",
+   "expected":[
+     {"paper":"王林军","outcome":"missing","pages":[6],"facts":["图 5 仅覆盖 −8 至 +8 dB。"],"retrieval_ids":["R75"]},
+     {"paper":"翟帼华","outcome":"missing","pages":[3],"facts":["论文的测试分类结果不提供 +10 dB 值。"],"retrieval_ids":["R74"]}]},
+  {"id":"C43","category":"extraction","papers":["严宗辉","万生梁","车相昊"],
+   "focus":"分别说明三篇如何采集或切分原始信号，逐篇保留 20 kHz、1 kHz 和 256 点窗口/32 点步长的归属和单位。",
+   "expected":[
+     {"paper":"严宗辉","outcome":"answer","pages":[2],"facts":["以 20 kHz 采集空载滑行时的三相端电压。"],"retrieval_ids":["R57"]},
+     {"paper":"万生梁","outcome":"answer","pages":[3],"facts":["以 1 kHz 采集齿轮箱振动、温度和润滑油压力。"],"retrieval_ids":["R64"]},
+     {"paper":"车相昊","outcome":"answer","pages":[2],"facts":["特征工程用 256 点时间窗，步长 32 点。"],"retrieval_ids":["R70"]}]},
+  {"id":"C44","category":"boundary","papers":["陈健军","研究型论文2"],
+   "focus":"有人把 DFMS 特征蒸馏权重 0.2 说成跨采样频率共享模型的权重。逐篇核对 0.2 的用途及各自方法。",
+   "expected":[
+     {"paper":"陈健军","outcome":"missing","pages":[5],"facts":["有高采样频率到低采样频率的特征共享证据，不能套用 DFMS 的 0.2。"],"retrieval_ids":["R50"]},
+     {"paper":"研究型论文2","outcome":"correct_premise","pages":[7],"facts":["0.2 是特征蒸馏权重，用来平衡可塑性与稳定性。"],"retrieval_ids":["R77"]}]},
+  {"id":"C45","category":"extraction","papers":["卢晓宇","杨琨"],
+   "focus":"逐篇列出按日期切分的训练与测试数据。电力负荷实验按每个代表月回答，船用轴承实验给出具体日期和样本量。",
+   "expected":[
+     {"paper":"卢晓宇","outcome":"answer","pages":[5],"facts":["每个代表月 1–25 日用于训练，26–30 日用于预测。"],"retrieval_ids":["R80"]},
+     {"paper":"杨琨","outcome":"answer","pages":[7],"facts":["4 月 1 日 1440 条训练样本，4 月 5–6 日 2880 条测试样本。"],"retrieval_ids":["R84"]}]},
+  {"id":"C46","category":"comparability","papers":["翟帼华","许亚宁"],
+   "focus":"翟帼华的 97.50% 与许亚宁的 97.78% 各自统计了什么？能否直接用这两个数字比较两套模型？",
+   "expected_verdict":"different_conditions",
+   "expected":[
+     {"paper":"翟帼华","outcome":"answer","pages":[3],"facts":["97.50% 是内圈故障一类的识别率，80 个样本中 78 个正确。"],"retrieval_ids":["R16"]},
+     {"paper":"许亚宁","outcome":"answer","pages":[10],"facts":["97.78% 是全测试集准确率，450 个样本中 440 个正确。"],"retrieval_ids":["R95"]}]},
+  {"id":"C47","category":"comparability","papers":["刘世俊","卢晓宇"],
+   "focus":"逐篇核对预测任务、数据来源和误差指标。两篇都报告 MAE，能否拿各自的 MAE 直接给模型排名？",
+   "expected_verdict":"different_conditions",
+   "expected":[
+     {"paper":"刘世俊","outcome":"answer","pages":[6],"facts":["以转炉煤气运行数据做多变量预测，报告不同步长的 MSE 和 MAE。"],"retrieval_ids":["R30","R31"]},
+     {"paper":"卢晓宇","outcome":"answer","pages":[2,5,6],"facts":["以某市短期电力负荷为预测对象，使用 RMSE 和 MAE。"],"retrieval_ids":["R56","R81"]}]},
+  {"id":"C48","category":"boundary","papers":["李珂","车相昊"],
+   "focus":"有人把 0.847 当成航电论文所提融合模型的 AUC，还把它归给事件日志预测模型。逐篇核对归属，引用表或实验段落。",
+   "expected":[
+     {"paper":"李珂","outcome":"missing","pages":[33],"facts":["这处对比给出事件日志下一活动预测准确度，无法支持 0.847 的航电 AUC 归因。"],"retrieval_ids":["R98"]},
+     {"paper":"车相昊","outcome":"correct_premise","pages":[3],"facts":["表 1 的 0.847 为随机森林 AUC，融合模型 AUC 为 0.952。"],"retrieval_ids":["R89","R52"]}]},
+  {"id":"C49","category":"boundary","papers":["严宗辉","杨震"],
+   "focus":"分别查找部署后连续运行一年的年均非计划停机减少量。永磁体试验持续时间和剩余寿命误差都不计入。",
+   "expected":[
+     {"paper":"严宗辉","outcome":"missing","pages":[1,3],"facts":["原文给出台架加速老化设置与预测误差，未给出所问的部署后停机减少量。"],"retrieval_ids":["R83"]},
+     {"paper":"杨震","outcome":"answer","pages":[4],"facts":["制造企业案例年均非计划停机减少 700 小时。"],"retrieval_ids":["R91"]}]},
+  {"id":"C50","category":"boundary","papers":["冯志刚","研究型论文2"],
+   "focus":"两篇是否都在 100 km/h 下采集轮对轴承数据？给出能核验的采样频率；不要把 rpm 当成 km/h。",
+   "expected":[
+     {"paper":"冯志刚","outcome":"missing","pages":[7,10],"facts":["CWRU 和 XJTU-SY 实验用轴承台架转速，无法作为 100 km/h 车速试验的证据。"],"retrieval_ids":["R96"]},
+     {"paper":"研究型论文2","outcome":"answer","pages":[16],"facts":["轮对案例使用 30、50、100 km/h，采样频率 10 kHz。"],"retrieval_ids":["R92","R06"]}]}
+]

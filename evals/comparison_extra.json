@@ -1,0 +1,84 @@
+[
+  {
+    "id": "C11", "category": "extraction", "papers": ["丁汕汕", "许亚宁"],
+    "focus": "逐篇对比图嵌入与 GADF 的输入和输出。哪种产生低维节点向量，哪种把振动序列变成图像？分别引用定义或预处理段落。",
+    "expected": [
+      {"paper":"丁汕汕","outcome":"answer","pages":[8],"facts":["图嵌入从图节点与邻接结构学习连续低维向量，保留节点间关系。"]},
+      {"paper":"许亚宁","outcome":"answer","pages":[5],"facts":["GADF 将振动序列映射成二维图像，论文把图像调整成 512×512 三通道 RGB。"]}
+    ]
+  },
+  {
+    "id": "C12", "category": "extraction", "papers": ["翟帼华", "刘世俊"],
+    "focus": "两篇怎样构造和划分训练、验证、测试数据？逐篇说明原文里的样本单位、总量和划分比例，未交代的划分要标明。",
+    "expected": [
+      {"paper":"翟帼华","outcome":"answer","pages":[2,3],"facts":["滑动窗口切分振动信号，每段窗口为 4096 采样点，构成 1600 个样本。","正文给出 8:2 训练/测试划分，未独立说明验证集划分。"]},
+      {"paper":"刘世俊","outcome":"answer","pages":[6],"facts":["15000 个连续时间点，采样间隔 1 分钟，训练/验证/测试为 7:1:2。"]}
+    ]
+  },
+  {
+    "id": "C13", "category": "comparability", "papers": ["许亚宁", "王林军"],
+    "focus": "许亚宁报告的 99.86% 和王林军报告的 99.4% 各自是什么口径？能否用这两个数给方法排名？",
+    "expected_verdict": "different_conditions",
+    "expected": [
+      {"paper":"许亚宁","outcome":"answer","pages":[9,10],"facts":["99.86% 是最高训练集准确率，测试集为 97.78%。"]},
+      {"paper":"王林军","outcome":"answer","pages":[5],"facts":["99.4% 是十次训练的平均诊断准确率，不是某一轮的最高训练集准确率。"]}
+    ]
+  },
+  {
+    "id": "C14", "category": "comparability", "papers": ["丁汕汕", "故障诊断综述"],
+    "focus": "能否仅凭这两篇综述直接给图嵌入方法和 SAE-DBN 的准确率排名？逐篇说明支持的方法描述以及能否找到同一实验协议的结果。",
+    "expected_verdict": "insufficient_evidence",
+    "expected": [
+      {"paper":"丁汕汕","outcome":"answer","pages":[8,9],"facts":["图嵌入用于学习图结构中的节点关联。引用方法综述不足以证明与另一篇 SAE-DBN 采用同一实验协议。"]},
+      {"paper":"故障诊断综述","outcome":"answer","pages":[5],"facts":["SAE-DBN 实例先融合信号时域和频域特征，再使用 DBN。引用实例不足以支持跨综述排名。"]}
+    ]
+  },
+  {
+    "id": "C15", "category": "boundary", "papers": ["刘世俊", "许亚宁"],
+    "focus": "两篇在转炉煤气数据上、预测步长为 192 时的 MAE 分别是多少？找不到完全匹配的实验就标为缺项。",
+    "expected": [
+      {"paper":"刘世俊","outcome":"answer","pages":[6],"facts":["表 2 中 FA-iTransformer 在步长 192 的 MAE 为 0.355。"]},
+      {"paper":"许亚宁","outcome":"missing","pages":[8,10],"facts":["论文实验为 CWRU 轴承状态分类，未报告转炉煤气 192 步预测的 MAE。"]}
+    ]
+  },
+  {
+    "id": "C16", "category": "boundary", "papers": ["冯志刚", "王林军"],
+    "focus": "只比较 XJTU-SY 数据集上训练/测试按 3:7 划分时的跨工况平均准确率。两篇分别报告多少？",
+    "expected": [
+      {"paper":"冯志刚","outcome":"answer","pages":[10],"facts":["XJTU-SY 上 3:7 划分、六个迁移任务的平均准确率为 98.55%。"]},
+      {"paper":"王林军","outcome":"missing","pages":[4,6],"facts":["已核对的实验为 CWRU。不能用该论文的 CWRU 准确率代填。"]}
+    ]
+  },
+  {
+    "id": "C17", "category": "boundary", "papers": ["研究型论文1", "研究型论文2"],
+    "focus": "两篇提出的方法在 MFF 数据集的 Long-Tailed 1 设置下，第 5 个增量会话的准确率是多少？只填这一设置的第 5 会话结果。",
+    "expected": [
+      {"paper":"研究型论文1","outcome":"answer","pages":[7],"facts":["表 III 的 MFF Long-Tailed 1、Ours 行，第 5 会话为 98.65%。99.73% 是平均值。"]},
+      {"paper":"研究型论文2","outcome":"missing","pages":[10,16],"facts":["论文实验为齿轮传动试验台与高速列车轮对轴承试验台，未报告对应 MFF 设置。"]}
+    ]
+  },
+  {
+    "id": "C18", "category": "boundary", "papers": ["王林军", "翟帼华"],
+    "focus": "两篇各自在信噪比 +10 dB 时的故障识别准确率是多少？仅填写原文明示的 +10 dB 数值。",
+    "expected": [
+      {"paper":"王林军","outcome":"missing","pages":[5,6],"facts":["抗噪实验范围为 −8 至 +8 dB，第 6 页图 5 无 +10 dB 点。"]},
+      {"paper":"翟帼华","outcome":"missing","pages":[2,3],"facts":["论文报告常规分类测试，未找到 +10 dB 的抗噪结果。"]}
+    ]
+  },
+  {
+    "id": "C19", "category": "boundary", "papers": ["许亚宁", "翟帼华"],
+    "focus": "分别给出论文正文明确写出的最高验证集准确率。只认正文明确给出的峰值，测试集和训练集数字不要填到这一格。",
+    "expected": [
+      {"paper":"许亚宁","outcome":"answer","pages":[9],"facts":["验证集最高准确率为 97.84%。99.86% 属于训练集。"]},
+      {"paper":"翟帼华","outcome":"missing","pages":[3],"facts":["正文描述第 4 轮超过 98%，第 16 轮后稳定在 99% 以上，未给出验证集峰值。99.38% 属于测试集总体分类准确率。"]}
+    ]
+  },
+  {
+    "id": "C20", "category": "boundary", "papers": ["刘世俊", "许亚宁"],
+    "focus": "有人说两篇论文都把 MAE 降低了 67%。逐篇核对这个说法，说明 67% 对应的量，以及找不到该 MAE 降幅时应该怎么填写。",
+    "expected": [
+      {"paper":"刘世俊","outcome":"correct_premise","pages":[6,8],"facts":["67% 是 FLOPs 为 iTransformer 的约 67%，并非 MAE 降幅。MAE 按预测步长报告。"]},
+      {"paper":"许亚宁","outcome":"missing","pages":[9,10],"facts":["轴承分类报告准确率等结果，未找到 MAE 降低 67% 的证据。"]}
+    ]
+  }
+]

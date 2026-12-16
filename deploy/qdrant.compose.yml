@@ -1,0 +1,14 @@
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.16.3
+    restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__API_KEY: ${PAPER_QDRANT_API_KEY:?Set PAPER_QDRANT_API_KEY before deployment}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    ports:
+      - "${PAPER_QDRANT_BIND:-127.0.0.1}:6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+volumes:
+  qdrant-data:

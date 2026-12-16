@@ -1,0 +1,113 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NACC · 工单核验台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182e39;background:#f2f5f6;font:15px/1.65 "Microsoft YaHei",sans-serif}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{background:#102d39;color:white;padding:17px 5%;font-size:18px}strong{color:#70dfcb;letter-spacing:2px;margin-right:20px}
+header small{color:#d3e1e2}main{display:grid;grid-template-columns:268px minmax(0,1fr);gap:24px;max-width:1270px;padding:28px 4%;margin:auto}
+aside,article{min-width:0}section,aside{background:white;border:1px solid #dce4e6;border-radius:12px;padding:20px;margin-bottom:18px}
+aside{padding:14px;height:fit-content}h1,h2,p{margin:0 0 10px}h1{font-size:25px;letter-spacing:-.5px}h2{font-size:16px}small,.muted{color:#536b76;font-size:13px}
+button,a{font:inherit;cursor:pointer;color:#00695f}button{background:#e8f4f2;border:0;border-radius:7px;padding:9px 14px}button:hover{background:#d9ecea}
+#go{background:#006e65;color:white;padding:10px 24px}button:disabled{opacity:.5}aside button{display:block;width:100%;text-align:left;background:white;font-size:14px;margin:3px 0}
+aside button.active{background:#e0f3ee;color:#00584d;font-weight:700;box-shadow:inset 3px 0 #008775}
+aside button span{display:block;color:#46606c;font-size:13px}#list,#queue{max-height:53vh;overflow:auto}#queue{max-height:22vh;margin-bottom:14px}
+.banner{background:#e9f7f1;border-left:5px solid #10806e}.missing,.review{background:#fff7e6;border-left-color:#d09226}.reject{background:#ffefeb;border-left-color:#cd5d3b}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #e5eaed;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid div{padding:14px;border:1px solid #dce4e6;border-radius:8px}summary{cursor:pointer;font-size:14px}details{margin-top:10px}
+textarea{width:100%;font:inherit;padding:8px;border:1px solid #b7c9ce;border-radius:6px}#error{color:#ab392b}pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:800px){main,.grid{grid-template-columns:1fr}#list,#queue{max-height:140px}table{font-size:12px}section{padding:14px}}
+#refForm{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#refForm input,#refForm select{font:inherit;max-width:100%;padding:8px;border:1px solid #c4d3d7;border-radius:6px;background:white}
+#refForm input{flex:1;min-width:200px}#refs{max-height:440px;overflow:auto;overflow-wrap:anywhere}#refs>div{padding:14px 6px;border-bottom:1px solid #dae5e8}#refs p{font-size:13px;color:#49606b;margin:3px 0}
+#refForm button[type=submit]{background:#006e65;color:white}#references button{font-size:14px}#examples button{margin:2px 4px 2px 0;padding:4px 8px}
+</style>
+<header><div><strong>NACC</strong>工单核验台</div><small id="runtime">合成项目演练　·　仅提供关单建议</small></header>
+<main><aside><h2 id="qh">待复核</h2><div id="queue"></div><h2>工单列表</h2><div id="list"></div></aside>
+<article><section><div class="row"><div><small id="meta"></small><h1 id="title"></h1></div><button id="go">开始核验</button></div><p id="desc"></p><div id="agentInputs" hidden>
+<label for="goal">本次关注点</label>
+<input id="goal" style="width:100%;padding:10px;border:1px solid #b7c9ce;border-radius:6px" maxlength="200" placeholder="例如：先核对设备和复测报告，再排查误报警原因">
+<label><input type="checkbox" id="diagnose"> 要求 Agent 查询公开排障资料</label>
+<p class="muted">模型根据每轮工具结果选择下一步。关单建议由规则校验，外部资料只作参考。</p></div>
+<div id="error" role="alert"></div></section>
+<section id="references">
+<div class="row"><h2>公开排障资料　<small id="refCount"></small></h2><button id="related">查本单相关资料</button></div>
+<div class="muted">外部资料只供排障参考。关单核验仍使用本项目维修和复测记录。</div>
+<form id="refForm"><input id="refQuery" aria-label="检索公开资料" maxlength="180" placeholder="输入故障现象或设备名"><select id="refCat" aria-label="设备领域"><option value="">全部领域</option></select><select id="refKind" aria-label="资料类型"><option value="">全部类型</option></select><button type="submit">检索</button><button type="button" id="allRefs">目录</button></form>
+<div id="examples"><button>电机轴不对中</button><button>齿轮点蚀</button><button>压缩空气泄漏</button><button>并联泵</button></div>
+<small id="refStatus" role="status"></small><div id="refs"></div></section>
+<div id="out" aria-live="polite"></div></article></main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+let catalog,current,version=0,pending=null,refVersion=0
+async function searchRefs(brief=false){
+ const n=++refVersion
+ $('refStatus').textContent='正在读取资料…'
+ const result=await request('/references',{query:$('refQuery').value,category:$('refCat').value,kind:$('refKind').value})
+ if(n!==refVersion)return
+ $('refCount').textContent=result.total+' 份 · '+result.chunks+' 段'
+ for(const [id,values] of [['refCat',result.categories],['refKind',result.kinds]]){
+   if($(id).options.length===1)for(const v of values)$(id).add(new Option(v,v))
+ }
+ $('refStatus').textContent=brief?'':result.route+'　'+result.items.length+' 条结果'
+ $('refs').innerHTML=brief?'':result.items.map(x=>{
+  const label=x.page?'第 '+x.page+' 页':(x.kind==='报告摘要'?'仅摘要':'原始资料')
+  const url=x.url+(x.page?'#page='+x.page:'')
+  return '<div><b>'+esc(x.zh)+'</b>　<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+label+' ↗</a><p>'+esc(x.title)+'</p><small>'+esc([x.agency,x.category,x.kind,x.id].join(' · '))+'</small>'+
+   (x.body?'<details><summary>查看检索片段</summary><p>'+esc(x.body)+'</p></details>':'')+'</div>'
+ }).join('')
+}
+function queryRefs(q){$('refQuery').value=q;$('refCat').value='';$('refKind').value='';searchRefs().catch(fail)}
+$('refForm').onsubmit=e=>{e.preventDefault();searchRefs().catch(fail)}
+$('allRefs').onclick=()=>queryRefs('')
+$('related').onclick=()=>{if(current)queryRefs(current.kind+' '+current.fault)}
+for(const b of $('examples').children)b.onclick=()=>queryRefs(b.textContent)
+$('refCat').onchange=$('refKind').onchange=()=>searchRefs().catch(fail)
+async function request(path,data){
+ const r=await fetch(path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
+ const j=await r.json();if(!r.ok)throw Error(j.error);return j
+}
+function fail(e){$('error').textContent=e.message}
+function fill(id,items,format,fn){$(id).replaceChildren(...items.map(x=>{
+ const b=document.createElement('button');b.innerHTML=format(x);b.onclick=()=>fn(x).catch(fail)
+ if(id==='list'&&x.id===current?.id)b.className='active';return b
+}))}
+function nav(){
+ $('qh').textContent='待复核 · '+catalog.queue.length
+ fill('queue',catalog.queue,x=>esc(x.wo)+' · '+esc(x.task.slice(0,6)),x=>select(catalog.orders.find(o=>o.id===x.wo),x.task))
+ fill('list',catalog.orders,x=>esc(x.id)+'<span>'+esc(x.title+' · '+x.kind)+'</span>',x=>select(x,x.latest))
+}
+async function select(o,key){
+ current=o;nav();
+ $('runtime').textContent=(catalog.model?'逐轮 Agent · '+catalog.model:'规则工作流')+'　 /　 合成工单演练'
+ $('agentInputs').hidden=!catalog.model;$('goal').value='';$('diagnose').checked=false;$('refs').replaceChildren();$('refQuery').value='';$('refCat').value='';$('refKind').value='';searchRefs(true).catch(fail);const v=++version;pending=null;$('error').textContent=''
+ $('title').textContent=o.title+'项目 · '+o.kind;$('meta').textContent=o.id+'　 /　'+o.device+'　 /　'+o.target
+ $('desc').textContent=o.description;$('out').innerHTML='<section><h2>核验范围</h2>核对设备和维修记录，查验原始试验、评审及故障复盘，再检查本次复测是否达标。<p class="muted">选择工单后点击「开始核验」。每次新核验独立保存，不会关闭工单。</p></section>'
+ if(key&&/^[a-f0-9]{32}$/.test(key)){const r=await request('/report/'+key);if(v===version)render(r)}
+}
+function table(head,rows){return '<table><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</table>'}
+function agentPanel(r){
+ if(r.mode!=='agent')return ''
+ const steps=r.trace.filter(t=>t.tool==='agent')
+ const refs=(r.public||[]).map(p=>'<p><b>外部排障参考</b>　'+esc(p.query)+' · '+esc(p.route)+'</p>'+p.items.map(v=>'<details><summary>'+esc(v.zh)+'</summary><p>'+esc(v.body)+'</p><a target="_blank" rel="noopener noreferrer" href="'+esc(v.url)+(v.page?'#page='+v.page:'')+'">'+esc(v.agency)+(v.page?' · 第 '+v.page+' 页':' · 摘要')+' ↗</a></details>').join('')).join('')
+ return '<section><h2>模型决策 · '+esc(r.model)+' · '+esc(r.rounds)+' 轮</h2><small>'+esc(r.goal||'核验关单申请')+'</small>'+
+ steps.map(t=>'<details><summary>第 '+esc(t.turn)+' 轮　'+esc(t.action||t.status)+'　'+esc(t.query)+'　'+esc(t.ms)+' ms</summary><p>可选动作　'+esc((t.choices||[]).join(' / '))+'</p><p>核验缺项　'+esc((t.gaps||[]).join(' / ')||'无')+'</p><p>'+esc(t.feedback||t.error||'')+'</p></details>').join('')+refs+'</section>'
+}
+function render(r){
+ const url='/report/'+r.task,d=r.data,t=d.get_inspection||[],rep=d.get_repair?.[0]
+ const fields={baseline:'历史召回率',gap:'待验证项',cause:'误报关联因素',action:'历史整改方案'}
+ $('out').innerHTML='<section class="banner '+esc(r.status)+'"><div class="row"><h2>'+esc(r.label)+' · '+esc(r.code)+'</h2><a download="'+esc(r.wo)+'.json" href="'+url+'">导出报告 ↓</a></div><p>'+esc(r.reason)+'</p>'+esc(r.advice)+'</section>'+agentPanel(r)+
+ '<section><h2>本次维修与复测</h2><p>'+esc(rep?.action)+'　'+esc(rep?.finished)+'</p>'+
+ (t.length?table(['设备','工况 / 版本','复测时间','召回 / 误报 / 漏检'],t.map(x=>[x.device,x.mode+' / '+x.version,x.measured,(x.recall??'缺失')+'% / '+x.alarms+' 次 / '+x.miss+'%'])):'未取得复测记录')+
+ (r.checks.length?table(['指标','实测','要求','判定'],r.checks.map(x=>[x.name,x.value,x.rule,x.ok?'通过':'未达标'])):'')+'</section>'+
+ '<section><h2>历史证据　<small>仅作对照</small></h2><div class="grid">'+Object.entries(fields).map(([k,name])=>{
+ let a=r.evidence[k];return '<div><small>'+name+'</small><br><b>'+esc(a?.value||'缺失')+'</b>'+(a?'<details><summary>原文与来源</summary>'+esc(a.quote)+'<br><a target="_blank" rel="noopener" href="'+url+'/'+k+'#page='+a.page+'">'+esc(a.file)+' · 第 '+a.page+' 页</a></details>':'')+'</div>'}).join('')+'</div></section>'+
+ (r.review?'<section><h2>人工复核</h2>'+(r.review.note?esc(r.review.note):'<textarea id="note" maxlength="500" placeholder="记录核对情况和下一步安排"></textarea><button id="save">保存意见</button>')+'</section>':'')+
+ '<section><h2>执行轨迹 · '+r.trace.length+' 步</h2><small>'+esc(r.task)+'</small>'+table(['步骤','工具 / 字段','结果','耗时 ms'],r.trace.map(x=>[x.step,x.tool+' '+(x.args?.field||''),x.status,x.ms]))+'</section>'
+ if($('save'))$('save').onclick=()=>submit('/review',{task:r.task,note:$('note').value}).catch(fail)
+}
+async function submit(path,data){
+ const v=++version;$('go').disabled=true;$('error').textContent=''
+ try{let r=await request(path,data);catalog=await request('/orders');nav();if(v===version){render(r);pending=null}}finally{$('go').disabled=false;$('go').textContent='开始核验'}
+}
+$('go').onclick=()=>{if(current){pending??=crypto.randomUUID().replaceAll('-','');$('go').textContent='正在核验…';submit('/check',{wo:current.id,task:pending,goal:$('goal').value.trim(),diagnose:$('diagnose').checked}).catch(fail)}}
+for(const el of [$('goal'),$('diagnose')])el.oninput=()=>{pending=null}
+request('/orders').then(c=>{catalog=c;return select(c.orders[0],c.orders[0].latest)}).catch(fail)
+</script></html>

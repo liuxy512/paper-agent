@@ -1,0 +1,209 @@
+[
+  {
+    "id": "wheelset-follow-up",
+    "scope": [
+      "研究型论文2.pdf"
+    ],
+    "turns": [
+      {
+        "question": "In 研究型论文2, what was the sampling frequency of the wheelset bearing data? Give the value and its source.",
+        "expected": [
+          {
+            "paper": "研究型论文2.pdf",
+            "pages": [
+              16
+            ],
+            "fact": "(?<!\\d)10\\s*k\\s*hz",
+            "anchor": "sampling frequency of 10KHz"
+          }
+        ],
+        "tools": [
+          {
+            "name": "retrieve_chunks"
+          }
+        ]
+      },
+      {
+        "question": "同一个轮对轴承案例，请读 PDF 第 16 页，初始任务 Task 0 的车速是多少？",
+        "expected": [
+          {
+            "paper": "研究型论文2.pdf",
+            "pages": [
+              16
+            ],
+            "fact": "(?<!\\d)30\\s*(?:km\\s*/\\s*h|公里每小时|千米每小时|公里/小时|千米/小时)",
+            "anchor": "30 (Task 0)"
+          }
+        ],
+        "tools": [
+          {
+            "name": "read_page",
+            "paper": "研究型论文2.pdf",
+            "page": 16
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wrong-premise",
+    "scope": [
+      "研究型论文2.pdf"
+    ],
+    "turns": [
+      {
+        "question": "我把研究型论文2的轮对轴承初始任务车速记成了 50 km/h。请读 PDF 第 16 页，指出 Task 0 的实际车速。",
+        "expected": [
+          {
+            "paper": "研究型论文2.pdf",
+            "pages": [
+              16
+            ],
+            "fact": "(?<!\\d)30\\s*(?:km\\s*/\\s*h|公里每小时|千米每小时|公里/小时|千米/小时)",
+            "anchor": "30 (Task 0)"
+          }
+        ],
+        "tools": [
+          {
+            "name": "read_page",
+            "paper": "研究型论文2.pdf",
+            "page": 16
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "magnet-metric-switch",
+    "scope": [
+      "基于双特征融合的电机永磁体健康状态在线评估与剩余寿命预测方法_严宗辉.pdf"
+    ],
+    "turns": [
+      {
+        "question": "严宗辉这篇永磁体寿命预测论文，请查 PDF 第 3 页，健康指数指数平滑的系数 α 设定为多少？",
+        "expected": [
+          {
+            "paper": "基于双特征融合的电机永磁体健康状态在线评估与剩余寿命预测方法_严宗辉.pdf",
+            "pages": [
+              3
+            ],
+            "fact": "(?<![\\d.])0\\.3(?![\\d.])",
+            "anchor": "平滑系数α=0.3"
+          }
+        ],
+        "tools": [
+          {
+            "name": "read_page",
+            "paper": "基于双特征融合的电机永磁体健康状态在线评估与剩余寿命预测方法_严宗辉.pdf",
+            "page": 3
+          }
+        ]
+      },
+      {
+        "question": "还是这篇的 PDF 第 3 页，三级预警时把电机峰值功率限制到多少？",
+        "expected": [
+          {
+            "paper": "基于双特征融合的电机永磁体健康状态在线评估与剩余寿命预测方法_严宗辉.pdf",
+            "pages": [
+              3
+            ],
+            "fact": "(?<!\\d)70\\s*%",
+            "anchor": "功率限制至70%"
+          }
+        ],
+        "tools": [
+          {
+            "name": "read_page",
+            "paper": "基于双特征融合的电机永磁体健康状态在线评估与剩余寿命预测方法_严宗辉.pdf",
+            "page": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "missing-evidence",
+    "scope": [
+      "研究型论文2.pdf"
+    ],
+    "turns": [
+      {
+        "question": "只根据研究型论文2的 PDF 第 16 页，请问轮对轴承台架实验的盐雾浓度具体是多少 ppm？如果这一页没有这项数据，请说明证据不足。",
+        "status": "insufficient_evidence",
+        "tools": [
+          {
+            "name": "read_page",
+            "paper": "研究型论文2.pdf",
+            "page": 16
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "paper-scope",
+    "scope": [
+      "研究型论文1.pdf"
+    ],
+    "turns": [
+      {
+        "question": "研究型论文2的轮对轴承实验采样频率是多少？",
+        "status": "outside_paper_scope"
+      }
+    ]
+  },
+  {
+    "id": "cross-language",
+    "scope": [
+      "研究型论文2.pdf"
+    ],
+    "turns": [
+      {
+        "question": "研究型论文2介绍等距映射时，高维流形上的距离采用什么概念？它怎样从邻接图估计？",
+        "expected": [
+          {
+            "paper": "研究型论文2.pdf",
+            "pages": [
+              4
+            ],
+            "fact": "(?=.*(?:测地|geodesic))(?=.*(?:最短|shortest))",
+            "anchor": "shortest path on the constructed adjacency graph"
+          }
+        ],
+        "tools": [
+          {
+            "name": "retrieve_chunks"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ablation-row",
+    "scope": [
+      "研究型论文1.pdf"
+    ],
+    "turns": [
+      {
+        "question": "请读研究型论文1的 PDF 第 9 页消融表。TEP 不均衡实验中，保留 SCL 和 BRF、把样本选择换成 Herding 后，第四阶段准确率是多少？",
+        "expected": [
+          {
+            "paper": "研究型论文1.pdf",
+            "pages": [
+              9
+            ],
+            "fact": "(?<![\\d.])80\\.99\\s*%",
+            "anchor": "80.99%"
+          }
+        ],
+        "tools": [
+          {
+            "name": "read_page",
+            "paper": "研究型论文1.pdf",
+            "page": 9
+          }
+        ]
+      }
+    ]
+  }
+]

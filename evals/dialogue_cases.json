@@ -1,0 +1,52 @@
+[
+  {"id":"D01","topic":"继承数据集和阶段的变化","turns":[
+    {"question":"研究型论文1的 TEP 不均衡实验，第五阶段 SCLIFD 的准确率是多少？","expected":[{"paper":"研究型论文1","pages":[7],"fact":"72.25%"}]},
+    {"question":"同一实验，第四阶段呢？","expected":[{"paper":"研究型论文1","pages":[7],"fact":"83.16%"}]},
+    {"question":"这组实验的五阶段平均是多少？","expected":[{"paper":"研究型论文1","pages":[7,9],"fact":"90.23%"}]}
+  ]},
+  {"id":"D02","topic":"跨语言论文与页码追问","turns":[
+    {"question":"研究型论文2的轮对轴承案例采样频率是多少？","expected":[{"paper":"研究型论文2","pages":[16],"fact":"10 kHz"}]},
+    {"question":"同一个案例，分别用了哪些速度？","expected":[{"paper":"研究型论文2","pages":[16],"fact":"30、50、100 km/h"}]},
+    {"question":"请读第16页，初始任务是什么速度？","expected":[{"paper":"研究型论文2","pages":[16],"fact":"30 km/h"}]}
+  ]},
+  {"id":"D03","topic":"沿用实验切换误差指标","turns":[
+    {"question":"刘世俊的因子感知倒置 Transformer 在转炉煤气数据的 336 步完整模型 MSE 是多少？","scope":["刘世俊"],"expected":[{"paper":"刘世俊","pages":[6,9],"fact":"0.415"}]},
+    {"question":"同一模型同一步长的 MAE 呢？","scope":["刘世俊"],"expected":[{"paper":"刘世俊","pages":[6,9],"fact":"0.388"}]},
+    {"question":"换成 96 步，仍然问同一个误差指标。","scope":["刘世俊"],"expected":[{"paper":"刘世俊","pages":[6,9],"fact":"MAE 为 0.328"}]}
+  ]},
+  {"id":"D04","topic":"显式切换论文并保留问题","turns":[
+    {"question":"卢晓宇在微调时用什么条件触发早停？","scope":["卢晓宇","车相昊"],"expected":[{"paper":"卢晓宇","pages":[5],"fact":"验证集损失连续 p 轮无显著下降"}]},
+    {"question":"车相昊那篇呢？","scope":["卢晓宇","车相昊"],"expected":[{"paper":"车相昊","pages":[2],"fact":"验证集损失连续 15 轮未下降"}]},
+    {"question":"它的验证集对应哪一个月？","scope":["卢晓宇","车相昊"],"expected":[{"paper":"车相昊","pages":[2],"fact":"2020 年 9 月"}]}
+  ]},
+  {"id":"D05","topic":"单篇范围约束与恢复追问","turns":[
+    {"question":"研究型论文1在 TEP 不均衡实验第5阶段的准确率是多少？","scope":["研究型论文1"],"expected":[{"paper":"研究型论文1","pages":[7],"fact":"72.25%"}]},
+    {"question":"研究型论文2的轮对轴承采样频率呢？","scope":["研究型论文1"],"status":"outside_paper_scope","expected":[]},
+    {"question":"那前面成功回答的那个实验，五阶段均值呢？","scope":["研究型论文1"],"expected":[{"paper":"研究型论文1","pages":[7,9],"fact":"90.23%"}]}
+  ]},
+  {"id":"D06","topic":"继承案例与数据表","turns":[
+    {"question":"万生梁在风电场采了哪三类信号？","scope":["万生梁"],"expected":[{"paper":"万生梁","pages":[3],"fact":"振动、温度、润滑油压力"}]},
+    {"question":"同一个案例平均提前多久预警？","scope":["万生梁"],"expected":[{"paper":"万生梁","pages":[3],"fact":"24 小时"}]},
+    {"question":"那个案例表里，每年少停机多久？","scope":["万生梁"],"expected":[{"paper":"万生梁","pages":[3],"fact":"300 小时/年"}]}
+  ]},
+  {"id":"D07","topic":"连续追问不同时间点","turns":[
+    {"question":"杨琨的船用轴承数据，健康度在故障时刻附近降到多少？","scope":["杨琨"],"expected":[{"paper":"杨琨","pages":[2,10,11],"fact":"0.47"}]},
+    {"question":"同一实验的训练集是哪一天、多少条？","scope":["杨琨"],"expected":[{"paper":"杨琨","pages":[7],"fact":"4 月 1 日的 1440 条"}]},
+    {"question":"测试集呢？","scope":["杨琨"],"expected":[{"paper":"杨琨","pages":[7],"fact":"4 月 5 日至 6 日的 2880 条"}]}
+  ]},
+  {"id":"D08","topic":"台架失效条件与页码","turns":[
+    {"question":"严宗辉论文空载滑行时的三相端电压用多大的采样频率？","scope":["严宗辉"],"expected":[{"paper":"严宗辉","pages":[2],"fact":"20 kHz"}]},
+    {"question":"这篇在加速老化试验里怎么定义失效？","scope":["严宗辉"],"expected":[{"paper":"严宗辉","pages":[3],"fact":"反电动势幅值下降 30%"}]},
+    {"question":"请核对第 3 页，加热绕组的温度和保持时间是多少？","scope":["严宗辉"],"expected":[{"paper":"严宗辉","pages":[3],"fact":"150℃，5 小时"}]}
+  ]},
+  {"id":"D09","topic":"保持模型切换任务条件","turns":[
+    {"question":"李珂的 LogSeqTrans 在 Helpdesk 上下一活动预测准确度是多少？","scope":["李珂"],"expected":[{"paper":"李珂","pages":[33],"fact":"85.63%"}]},
+    {"question":"同一个模型同一个任务，在 UserBehavior 上呢？","scope":["李珂"],"expected":[{"paper":"李珂","pages":[33],"fact":"91.00%"}]},
+    {"question":"还是这张结果表，换到 BPIC12。","scope":["李珂"],"expected":[{"paper":"李珂","pages":[33],"fact":"85.20%"}]}
+  ]},
+  {"id":"D10","topic":"双篇比较与简称追问","turns":[
+    {"question":"比一下两篇的 CWRU 实验采样频率。按翟帼华、王林军的顺序回答。","scope":["翟帼华","王林军"],"expected":[{"paper":"翟帼华","pages":[2],"fact":"48 kHz"},{"paper":"王林军","pages":[4],"fact":"12 kHz"}]},
+    {"question":"后者的训练、验证、测试是怎么划分的？","scope":["翟帼华","王林军"],"expected":[{"paper":"王林军","pages":[4],"fact":"70%、20%、10%"}]},
+    {"question":"那翟帼华的划分呢？","scope":["翟帼华","王林军"],"expected":[{"paper":"翟帼华","pages":[2,3],"fact":"8:2 训练与测试"}]}
+  ]}
+]

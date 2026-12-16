@@ -1,14 +1,16 @@
+# NACC adds the paper workbench, MCP entry point, and business demo packaging.
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "nano-claude-code"
-version = "3.05.5"
-description = "Minimal Python implementation of Claude Code"
+version = "3.05.5+paper.2"
+description = "Local research evidence workbench and work-order verification agent"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 dependencies = [
     "anthropic>=0.40.0",
     "openai>=1.30.0",
@@ -19,13 +21,30 @@ dependencies = [
 [project.optional-dependencies]
 voice  = ["sounddevice"]
 vision = ["Pillow"]
+papers = ["PyMuPDF>=1.24", "rank-bm25>=0.2.2"]
+paper-words = ["jieba==0.42.1"]
+paper-ocr = ["rapidocr-onnxruntime==1.4.4"]
+paper-discovery = ["truststore>=0.10"]
+paper-vectors = ["onnxruntime>=1.17", "tokenizers>=0.20", "faiss-cpu>=1.11"]
 
 [project.scripts]
 nano_claude = "nano_claude:main"
+paper-workbench = "paper_workbench.__main__:main"
+paper-mcp = "paper_mcp:main"
 
 [tool.setuptools]
 py-modules = [
     "nano_claude",
+    "paper_agent",
+    "paper_corpus",
+    "paper_discovery",
+    "paper_harness",
+    "paper_mcp",
+    "paper_qdrant",
+    "paper_research",
+    "paper_tools",
+    "paper_visuals",
+    "paper_vectors",
     "agent",
     "cloudsave",
     "compaction",
@@ -37,4 +56,8 @@ py-modules = [
     "tool_registry",
     "tools",
 ]
-packages = ["mcp", "memory", "multi_agent", "plugin", "skill", "task", "voice"]
+packages = ["mcp", "memory", "multi_agent", "plugin", "skill", "task", "voice", "paper_workbench", "business_agent"]
+
+[tool.setuptools.package-data]
+paper_workbench = ["static/*.html", "static/*.css", "static/*.js"]
+business_agent = ["index.html"]

@@ -1,0 +1,9 @@
+services:
+  qdrant:
+    environment:
+      QDRANT__SERVICE__ENABLE_TLS: "true"
+      QDRANT__TLS__CERT: /qdrant/tls/cert.pem
+      QDRANT__TLS__KEY: /qdrant/tls/key.pem
+    volumes:
+      - "${PAPER_QDRANT_TLS_CERT:?Set the company trust chain file}:/qdrant/tls/cert.pem:ro"
+      - "${PAPER_QDRANT_TLS_KEY:?Set the server private key file}:/qdrant/tls/key.pem:ro"

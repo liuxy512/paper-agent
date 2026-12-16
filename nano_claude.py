@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# NACC adds the paper retrieval mode and its command-line entry points.
 """
 Nano Claude Code — Minimal Python implementation of Claude Code.
 
@@ -11,9 +12,12 @@ Options:
   --accept-all         Never ask permission (dangerous)
   --verbose            Show thinking + token counts
   --version            Print version and exit
+  --paper-demo         Open the offline paper QA demo
+  --paper-dir [DIR]    Search PDFs (default corpus); add --model to generate answers
 
 Slash commands in REPL:
   /help       Show this help
+  /paper [demo|pdf]  Open paper QA; pdf uses the local corpus and active model
   /clear      Clear conversation
   /model [m]  Show or set model
   /config     Show config / set key=value
@@ -1662,8 +1666,23 @@ def cmd_image(args: str, state, config) -> Union[bool, tuple]:
     return ("__image__", prompt)
 
 
+def cmd_paper(args: str, _state, config) -> bool:
+    from paper_agent import DEFAULT_PAPER_DIR, paper_repl
+
+    if args not in ("", "demo", "pdf"):
+        err("Usage: /paper [demo|pdf]")
+        return True
+    try:
+        paper_repl(None if args == "demo" else config,
+                   pdf_dir=DEFAULT_PAPER_DIR if args == "pdf" else None)
+    except (OSError, ValueError) as exc:
+        err(str(exc))
+    return True
+
+
 COMMANDS = {
     "help":        cmd_help,
+    "paper":       cmd_paper,
     "clear":       cmd_clear,
     "model":       cmd_model,
     "config":      cmd_config,
@@ -1728,6 +1747,7 @@ def handle_slash(line: str, state, config) -> Union[bool, tuple]:
 # Descriptions and subcommands for each slash command (used by Tab completion)
 _CMD_META: dict[str, tuple[str, list[str]]] = {
     "help":        ("Show help",                          []),
+    "paper":       ("Open paper QA",                     ["demo", "pdf"]),
     "clear":       ("Clear conversation history",         []),
     "model":       ("Show / set model",                   []),
     "config":      ("Show / set config key=value",        []),
@@ -2142,6 +2162,15 @@ def main():
     parser.add_argument("--thinking", action="store_true",
                         help="Enable extended thinking")
     parser.add_argument("--version", action="store_true", help="Print version")
+    paper_options = parser.add_mutually_exclusive_group()
+    paper_options.add_argument("--paper-demo", action="store_true", help="Open offline paper QA")
+    paper_options.add_argument("--paper-dir", nargs="?", type=Path,
+                               const=Path(__file__).resolve().with_name("corpus"),
+                               help="Search PDFs (default directory: corpus); add --model to generate answers")
+    parser.add_argument("--paper-tokenizer", choices=("bigram", "word", "domain"), default="bigram",
+                        help="Chinese BM25 tokenization for --paper-dir")
+    parser.add_argument("--paper-parent-child", action="store_true",
+                        help="Search smaller chunks and return their parent context in PDF mode")
     parser.add_argument("-h", "--help", action="store_true", help="Show help")
 
     args = parser.parse_args()
@@ -2153,6 +2182,22 @@ def main():
     if args.help:
         print(__doc__)
         sys.exit(0)
+
+    if args.paper_demo or args.paper_dir is not None:
+        if args.prompt or args.print_mode:
+            parser.error("Paper mode starts an interactive session")
+        if args.paper_demo and args.model:
+            parser.error("Use --paper-dir with --model to generate answers over real PDFs")
+        from config import DEFAULTS
+        from paper_agent import paper_repl
+
+        paper_config = {**DEFAULTS, "model": args.model} if args.model else None
+        try:
+            paper_repl(paper_config, pdf_dir=args.paper_dir, tokenizer=args.paper_tokenizer,
+                       parent_child=args.paper_parent_child)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        return
 
     from config import load_config, save_config, has_api_key
     from providers import detect_provider, PROVIDERS

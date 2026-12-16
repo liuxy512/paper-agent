@@ -1,3 +1,4 @@
+# NACC adds in-process MCP transport for local evidence tools.
 """MCP client: stdio and HTTP/SSE transports, JSON-RPC 2.0 protocol."""
 from __future__ import annotations
 
@@ -111,13 +112,24 @@ class StdioTransport:
         self._send_raw(make_notification(method, params))
 
     def stop(self) -> None:
-        self._running = False
-        if self._process:
+        process = self._process
+        if process is None:
+            return
+        try:
+            process.stdin.close()
             try:
-                self._process.terminate()
-                self._process.wait(timeout=3)
-            except Exception:
-                pass
+                process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=2)
+        finally:
+            self._running = False
+            process.stdout.close()
+            process.stderr.close()
             self._process = None
 
     @property
@@ -385,16 +397,19 @@ class MCPClient:
 
     # ── Tool invocation ───────────────────────────────────────────────────────
 
+    def call_tool_result(self, tool_name: str, arguments: dict) -> dict:
+        """Return the complete MCP tool result, including its error flag."""
+        if self.state != MCPServerState.CONNECTED:
+            raise RuntimeError(f"MCP server '{self.config.name}' is not connected")
+        params = {"name": tool_name, "arguments": arguments}
+        return self._transport.request("tools/call", params, timeout=self.config.timeout)
+
     def call_tool(self, tool_name: str, arguments: dict) -> str:
         """Call a tool by its original (non-qualified) name.
 
         Returns the text content from the response, or an error string.
         """
-        if self.state != MCPServerState.CONNECTED:
-            raise RuntimeError(f"MCP server '{self.config.name}' is not connected")
-
-        params = {"name": tool_name, "arguments": arguments}
-        result = self._transport.request("tools/call", params, timeout=self.config.timeout)
+        result = self.call_tool_result(tool_name, arguments)
 
         is_error = result.get("isError", False)
         content = result.get("content", [])

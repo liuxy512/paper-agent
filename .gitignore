@@ -1,4 +1,24 @@
+# NACC adds local runtime data and packaging exclusions.
 __pycache__/
+.venv/
+.venv-*/
+/corpus/
+/.paper-models/
+/.paper-cache/
+/.local-model/
+/.qdrant-initialized
+/snapshots/
+/work/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
 *.pyc
 *.egg-info/
 build/

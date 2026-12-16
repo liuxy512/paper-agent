@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研发证据工作台</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5.5h5a3 3 0 0 1 3 3v11a3 3 0 0 0-3-3H4zm16 0h-5a3 3 0 0 0-3 3v11a3 3 0 0 1 3-3h5z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span>
+      <div><strong>研发证据工作台</strong></div>
+    </div>
+    <div class="connection"><span id="mode" class="mode" role="status">正在载入</span><button id="connect-open" class="header-button">连接 DeepSeek</button></div>
+  </header>
+
+  <main class="layout">
+    <aside class="library" aria-labelledby="library-title">
+      <div class="section-heading"><h2 id="library-title">研发知识库</h2><span id="paper-count" class="count">—</span></div>
+      <p id="chunk-count" class="muted">正在读取本地索引</p>
+      <div id="drop-zone" class="drop-zone">
+        <button id="import-pdf" class="plain-button" type="button">导入 PDF</button>
+        <button id="text-open" class="plain-button" type="button">录入文本</button>
+        <button id="discovery-open" class="plain-button" type="button" hidden>搜索开放论文</button>
+        <input id="pdf-file" type="file" accept=".pdf,application/pdf" hidden>
+        <p class="muted">也可拖入一份 PDF</p>
+        <p id="import-status" class="import-status" role="status" hidden></p>
+      </div>
+      <div class="scope-line"><span id="scope" class="muted">检索全部资料</span><button id="clear-scope" class="plain-button" type="button" hidden>清除</button></div>
+      <ul id="papers" class="paper-list"></ul>
+      <button id="research-open" class="plain-button research-open" type="button" hidden>调研任务</button>
+      <button id="reports-open" class="plain-button research-open" type="button">调研报告</button>
+      <button id="compare-open" class="primary compare-open" type="button">生成选型对比表</button>
+      <div class="library-footer"><span class="small-label">检索方式</span><p id="retrieval">—</p></div>
+    </aside>
+
+    <section class="conversation" aria-labelledby="conversation-title">
+      <div class="panel-head"><h2 id="conversation-title">证据问答</h2><button id="reset" class="plain-button">新对话</button></div>
+      <div id="conversation" class="conversation-scroll" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <h1>核对历史方案和试验依据</h1>
+          <p class="welcome-copy">从论文、测试记录或调研笔记中查证数据。点击引用可打开对应原文和页码。</p>
+          <div class="suggestions" aria-label="示例问题">
+            <button data-question="滚动轴承跨工况故障诊断的候选方法用了哪些目标工况和实验设置？请给出页码。"><span>核对实验设置</span>跨工况实验覆盖了哪些条件？</button>
+            <button data-question="论文 1 和论文 2 分别处理哪种增量故障诊断？请各给一条带页码的证据。"><span>比较应用条件</span>两种方法分别解决哪类增量问题？</button>
+            <button data-question="论文 1 和论文 2 在 TEP 数据集上，第 5 阶段的准确率分别是多少？"><span>检查证据缺口</span>逐篇核对 TEP 第 5 阶段结果</button>
+          </div>
+        </div>
+        <div id="turns" class="turns"></div>
+        <p id="pending" class="pending" hidden><span aria-hidden="true"></span> 正在检索和核对证据…</p>
+      </div>
+      <div class="composer">
+        <p id="error" class="error" role="alert" hidden></p>
+        <form id="ask" class="ask-form">
+          <label class="sr-only" for="question">研发调研问题</label>
+          <textarea id="question" rows="2" maxlength="2000" placeholder="输入要核对的工况、指标或方法…" required></textarea>
+          <button id="send" type="submit" class="primary">发送 <span aria-hidden="true">↑</span></button>
+        </form>
+        <p id="composer-note" class="muted">Enter 发送 · Shift + Enter 换行</p>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="证据与执行记录">
+      <div class="panel-head"><h2>证据与执行</h2><span id="active-turn" class="muted">等待提问</span></div>
+      <div class="tabs" role="tablist" aria-label="查看内容">
+        <button id="evidence-tab" role="tab" aria-selected="true" aria-controls="inspector-content">证据</button>
+        <button id="trace-tab" role="tab" aria-selected="false" aria-controls="inspector-content">执行记录</button>
+      </div>
+      <div id="inspector-content" class="inspector-scroll" role="tabpanel" aria-labelledby="evidence-tab"></div>
+    </aside>
+  </main>
+
+  <dialog id="research-dialog" aria-labelledby="research-title">
+    <div class="dialog-top"><h2 id="research-title">调研任务</h2><button id="research-close" class="plain-button" type="button" aria-label="关闭">×</button></div>
+    <p id="research-scope" class="muted"></p>
+    <button id="research-discovery" class="plain-button" type="button" hidden>搜索并导入开放论文</button>
+    <form id="research-form">
+      <label for="research-question">调研问题</label>
+      <textarea id="research-question" rows="3" maxlength="500" required></textarea>
+      <details class="research-limits">
+        <summary>全局预算</summary>
+        <div>
+          <label>模型请求<input id="research-model-calls" type="number" min="1" max="24" value="12" required></label>
+          <label>工具调用<input id="research-tool-calls" type="number" min="1" max="40" value="16" required></label>
+          <label>时限（秒）<input id="research-seconds" type="number" min="1" max="600" value="180" required></label>
+        </div>
+      </details>
+      <button id="research-submit" class="primary" type="submit">创建任务</button>
+    </form>
+    <label for="research-tasks">本次工作台会话的任务</label>
+    <select id="research-tasks"></select>
+    <div class="research-controls">
+      <p id="research-status" class="muted" role="status"></p>
+      <button id="research-cancel" class="plain-button" type="button" hidden>取消任务</button>
+      <button id="research-report" class="plain-button" type="button" hidden>生成或打开报告</button>
+    </div>
+    <p id="research-error" class="error" role="alert" hidden></p>
+    <ol id="research-steps" class="research-steps" aria-label="调研步骤"></ol>
+  </dialog>
+
+  <dialog id="reports-dialog" aria-labelledby="reports-title">
+    <div class="dialog-top"><h2 id="reports-title">调研报告</h2><button id="reports-close" class="plain-button" type="button" aria-label="关闭">×</button></div>
+    <div class="report-selectors">
+      <label>报告<select id="report-list"></select></label>
+      <label>版本<select id="report-versions"></select></label>
+    </div>
+    <p id="report-status" class="muted" role="status"></p>
+    <p id="report-error" class="error" role="alert" hidden></p>
+    <section id="report-content" hidden>
+      <h3 id="report-heading"></h3>
+      <p id="report-note" class="muted"></p>
+      <div class="discovery-actions">
+        <a id="report-export-md" class="plain-button" download>导出 Markdown</a>
+        <a id="report-export-json" class="plain-button" download>导出 JSON</a>
+      </div>
+      <div id="report-findings" class="report-findings"></div>
+      <h3>跨论文对比</h3>
+      <div id="report-comparisons"></div>
+      <details><summary>证据库</summary><div id="report-evidence"></div></details>
+      <details id="report-revise"><summary>保存修订版</summary>
+        <form id="report-revise-form">
+          <label for="report-edit-title">报告标题</label>
+          <input id="report-edit-title" maxlength="160" required>
+          <label for="report-edit-note">修订说明（选填）</label>
+          <textarea id="report-edit-note" rows="3" maxlength="1500"></textarea>
+          <button id="report-revise-submit" class="primary" type="submit">保存新版本</button>
+        </form>
+      </details>
+    </section>
+  </dialog>
+
+  <dialog id="discovery-dialog" aria-labelledby="discovery-title">
+    <div class="dialog-top"><h2 id="discovery-title">搜索开放论文</h2><button id="discovery-close" class="plain-button" type="button" aria-label="关闭">×</button></div>
+    <p class="muted">只向所选来源发送此处提交的公开检索词。</p>
+    <form id="discovery-form">
+      <label for="discovery-query">关键词或论文编号</label>
+      <input id="discovery-query" maxlength="250" required>
+      <label for="discovery-english">英文检索词（选填）</label>
+      <input id="discovery-english" maxlength="250">
+      <label for="discovery-source">来源</label>
+      <select id="discovery-source">
+        <option value="both">arXiv 和 OpenAlex</option>
+        <option value="arxiv">arXiv</option>
+        <option value="openalex">OpenAlex</option>
+      </select>
+      <div class="discovery-actions">
+        <button type="submit" class="primary">搜索</button>
+        <button id="discovery-lookup" type="submit" class="plain-button">按编号查询</button>
+      </div>
+    </form>
+    <p id="discovery-status" class="muted" role="status"></p>
+    <p id="discovery-error" class="error" role="alert" hidden></p>
+    <ul id="discovery-results" class="discovery-results" aria-label="论文结果"></ul>
+  </dialog>
+
+  <dialog id="text-dialog" aria-labelledby="text-dialog-title">
+    <form id="text-form">
+      <div class="dialog-top"><h2 id="text-dialog-title">录入文本资料</h2><button id="text-close" class="plain-button" type="button" aria-label="关闭">×</button></div>
+      <label for="source-title">标题</label>
+      <input id="source-title" maxlength="100" required>
+      <label for="source-text">正文</label>
+      <textarea id="source-text" rows="8" maxlength="12000" required></textarea>
+      <p class="muted">正文会保存为带页码的 PDF，供检索和引用。</p>
+      <p id="text-error" class="error" role="alert" hidden></p>
+      <button id="text-submit" type="submit" class="primary">添加到知识库</button>
+    </form>
+  </dialog>
+
+  <dialog id="connect-dialog" aria-labelledby="connect-title">
+    <form id="connect-form">
+      <div class="dialog-top"><p class="eyebrow">模型设置</p><button id="connect-close" class="plain-button" type="button" aria-label="关闭">×</button></div>
+      <h2 id="connect-title">连接 DeepSeek Flash</h2>
+      <p class="muted">连接后可使用多轮问答、Harness 查询计划和证据覆盖检查。切换模式会开始新对话。</p>
+      <label for="api-key">DeepSeek 开放平台 API Key</label>
+      <input id="api-key" type="password" autocomplete="off" spellcheck="false" maxlength="512" required>
+      <p class="muted">Key 仅保存在本机工作台进程的内存中。问答时会将问题和选中的论文片段发给 DeepSeek。</p>
+      <p id="connect-error" class="error" role="alert" hidden></p>
+      <button id="connect-submit" type="submit" class="primary">验证并连接</button>
+    </form>
+  </dialog>
+  <dialog id="compare-dialog" aria-labelledby="compare-title">
+    <div class="dialog-top"><h2 id="compare-title">选型对比表</h2><button id="compare-close" class="plain-button" type="button" aria-label="关闭">×</button></div>
+    <p id="compare-scope" class="muted"></p>
+    <form id="compare-form">
+      <label for="compare-focus">选型条件（选填）</label>
+      <div class="compare-input">
+        <input id="compare-focus" maxlength="400" placeholder="例如比较 CWRU 跨负载准确率，核对测试工况和统计口径">
+        <button id="compare-submit" type="submit" class="primary">生成对比表</button>
+      </div>
+    </form>
+    <p id="compare-status" class="muted" role="status" hidden></p>
+    <p id="compare-error" class="error" role="alert" hidden></p>
+    <section id="compare-result" aria-label="最近生成的对比表" hidden>
+      <div class="compare-actions">
+        <p id="compare-summary" class="muted"></p>
+        <a id="compare-export" class="plain-button note-link" download>导出评审材料</a>
+      </div>
+      <div id="compare-table" class="compare-table" tabindex="0" role="region" aria-label="论文对比结果"></div>
+      <p id="compare-verdict" class="compare-verdict" hidden></p>
+      <details id="compare-trace" class="compare-trace" hidden>
+        <summary>检索与校验记录</summary>
+        <div id="compare-trace-content"></div>
+      </details>
+    </section>
+  </dialog>
+</body>
+</html>
